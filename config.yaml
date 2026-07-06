@@ -1,5 +1,5 @@
 name: SLZB Syslog Receiver
-version: "1.0.0"
+version: "1.1.0"
 slug: slzb_syslog
 description: Lightweight UDP syslog receiver to capture SMLight SLZB-OS device logs on Home Assistant
 url: https://github.com/leandrooriente/ha-addon-slzb-syslog
@@ -11,6 +11,7 @@ arch:
   - i386
 init: false
 startup: services
+host_network: true
 options:
   port: 5140
   max_size_mb: 10
@@ -20,6 +21,5 @@ schema:
   max_size_mb: int
   keep: int
 map:
-  - share:rw
-ports:
-  5140/udp: 5140
+  - type: share
+    read_only: false

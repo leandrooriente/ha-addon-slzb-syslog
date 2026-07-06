@@ -3,7 +3,8 @@
 
 Listens on a UDP port, writes each datagram (with a receive timestamp and
 source IP) to a persistent file in /share, and also echoes to stdout so the
-lines appear live in the Home Assistant add-on log.
+lines appear live in the Home Assistant add-on log. A 60s heartbeat makes it
+obvious the process is alive even when traffic is quiet.
 """
 import datetime
 import json
@@ -11,6 +12,8 @@ import os
 import signal
 import socket
 import sys
+import threading
+import time
 
 OPTIONS_FILE = "/data/options.json"
 
@@ -37,6 +40,17 @@ sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 sock.bind(("0.0.0.0", PORT))
 print(f"SLZB syslog receiver: listening on UDP/{PORT}, writing to {LOG_FILE}", flush=True)
 
+packet_count = 0
+
+
+def heartbeat():
+    while True:
+        time.sleep(60)
+        print(f"SLZB syslog receiver: alive, packets received: {packet_count}", flush=True)
+
+
+threading.Thread(target=heartbeat, daemon=True).start()
+
 
 def rotate():
     for i in range(KEEP - 1, 0, -1):
@@ -59,6 +73,7 @@ signal.signal(signal.SIGINT, stop)
 while True:
     try:
         data, addr = sock.recvfrom(8192)
+        packet_count += 1
         ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         line = data.decode("utf-8", errors="replace").rstrip("\n")
         msg = f"{ts} {addr[0]} {line}\n"
